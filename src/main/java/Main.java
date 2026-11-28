@@ -26,20 +26,14 @@ public class Main {
           // Wait for connection from client.
           clientSocket = serverSocket.accept();
 
-          List<Byte> inputArray = new java.util.ArrayList<>(Collections.emptyList());
-          String output = "";
-          while (true) {
-              int input = clientSocket.getInputStream().read();
-              if (input == -1) {
-                  output = inputArray.stream().map(Object::toString).toString();
-                  break;
-              }
-              inputArray.add((byte) input);
+          InputStream input = clientSocket.getInputStream();
+          byte[] buffer = new byte[1024];
+          int bytesRead;
+
+          while ((bytesRead = input.read(buffer)) != -1) {
+            clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
           }
 
-          if (Constants.REDIS_PING.equals(output)) {
-              clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
-          }
         } catch (IOException e) {
           System.out.println("IOException: " + e.getMessage());
         } finally {
