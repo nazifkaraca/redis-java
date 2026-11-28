@@ -1,6 +1,13 @@
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.classfile.constantpool.Utf8Entry;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Collections;
+import java.util.List;
+
+import static java.lang.System.in;
 
 public class Main {
   public static void main(String[] args){
@@ -18,7 +25,21 @@ public class Main {
           serverSocket.setReuseAddress(true);
           // Wait for connection from client.
           clientSocket = serverSocket.accept();
-          clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+
+          List<Byte> inputArray = new java.util.ArrayList<>(Collections.emptyList());
+          String output = "";
+          while (true) {
+              int input = clientSocket.getInputStream().read();
+              if (input == -1) {
+                  output = inputArray.stream().map(Object::toString).toString();
+                  break;
+              }
+              inputArray.add((byte) input);
+          }
+
+          if (Constants.REDIS_PING.equals(output)) {
+              clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+          }
         } catch (IOException e) {
           System.out.println("IOException: " + e.getMessage());
         } finally {
