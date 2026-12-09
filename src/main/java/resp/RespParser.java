@@ -3,9 +3,10 @@ package resp;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
-import static util.Constants.*;
+import static util.Constants.Resp.*;
 
 public class RespParser {
 
@@ -15,9 +16,9 @@ public class RespParser {
         int nextValue;
 
         while ((value = input.read()) != EOF) {
-            if (value == '\r') {
+            if (value == CR) {
                 nextValue = input.read();
-                if (nextValue == '\n') {
+                if (nextValue == LF) {
                     return result.toString();
                 }
 
@@ -53,5 +54,21 @@ public class RespParser {
         }
 
         return new String(data, StandardCharsets.UTF_8);
+    }
+
+    public List<String> readArray(InputStream input) throws IOException {
+        int prefix = input.read();
+        if (prefix != ARRAY_IDENTIFIER) {
+            throw new IOException("Expected array prefix '*'");
+        }
+
+        String lengthString = readLine(input);
+        int length = Integer.parseInt(lengthString);
+
+        List<String> result = new ArrayList<>();
+        for (int i=0; i < length; i++) {
+            result.add(readBulkString(input));
+        }
+        return result;
     }
 }
