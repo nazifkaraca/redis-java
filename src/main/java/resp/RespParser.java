@@ -2,8 +2,10 @@ package resp;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
-import static util.Constants.EOF;
+import static util.Constants.*;
 
 public class RespParser {
 
@@ -29,14 +31,27 @@ public class RespParser {
     }
 
     public String readBulkString(InputStream input) throws IOException {
+        int prefix = input.read();
+        if (prefix != BULK_STRING_IDENTIFIER) {
+            throw new IOException("Expected bulk string prefix '$'");
+        }
 
-        // $ karakterini oku ve doğrula
-        // readLine() ile uzunluğu oku
-        // String uzunluğunu integer'a dönüştür
-        // readNBytes(length) ile içeriği oku
-        // Sonraki \r\n karakterlerini doğrula
-        // UTF-8 String döndür
+        String lengthString = readLine(input);
+        int length = Integer.parseInt(lengthString);
 
-        return "";
+        byte[] data = input.readNBytes(length);
+
+        if (data.length != length) {
+            throw new IOException("Unexpected EOF");
+        }
+
+        int cr = input.read();
+        int lf = input.read();
+
+        if (CR != cr || LF != lf) {
+            throw new IOException("Invalid bulk string terminator");
+        }
+
+        return new String(data, StandardCharsets.UTF_8);
     }
 }
