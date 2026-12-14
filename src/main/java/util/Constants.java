@@ -8,12 +8,14 @@ public class Constants {
         public static final int EOF = -1;
         public static final char BULK_STRING_IDENTIFIER = '$';
         public static final char ARRAY_IDENTIFIER = '*';
-        public static final int NULL_ARRAY = -1;
     }
 
     public static class Commands {
         public static final String ECHO = "ECHO";
         public static final String PING = "PING";
-        public static final String PONG = "PONG";
+    }
+
+    public static class Null {
+        public static final int NULL_ARRAY = -1;
     }
 }

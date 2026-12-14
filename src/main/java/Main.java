@@ -22,6 +22,7 @@ public class Main {
 
             while (true) {
                 Socket client = serverSocket.accept();
+                System.out.printf("Server is up and listening on port: %d%n", port);
                 executorService.submit(() -> handleClient(client));
             }
 
@@ -43,16 +44,17 @@ public class Main {
                     break;
                 }
 
-                if (PING.equals(command.getFirst())) {
-                    output.write(("+PONG" + CRLF).getBytes());
-                    output.flush();
-                }
+                String firstCommand = command.getFirst();
 
-                if (ECHO.equals(command.getFirst())) {
-                    String response = command.get(1);
-                    output.write(encodeBulkString(response));
-                    output.flush();
+                switch (firstCommand) {
+                    case PING:
+                        output.write(("+PONG" + CRLF).getBytes());
+                        break;
+                    case ECHO:
+                        String response = command.get(1);
+                        output.write(encodeBulkString(response));
                 }
+                output.flush();
             }
         } catch (IOException e) {
             System.out.println(
