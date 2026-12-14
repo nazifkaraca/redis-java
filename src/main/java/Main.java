@@ -3,9 +3,14 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import static resp.RespEncoder.encodeBulkString;
+import static resp.RespParser.readCommand;
+import static util.Constants.Commands.*;
+import static util.Constants.Resp.CRLF;
 
 public class Main {
     public static void main(String[] args) {
@@ -17,7 +22,6 @@ public class Main {
 
             while (true) {
                 Socket client = serverSocket.accept();
-
                 executorService.submit(() -> handleClient(client));
             }
 
@@ -32,14 +36,25 @@ public class Main {
                 InputStream input = socket.getInputStream();
                 OutputStream output = socket.getOutputStream()
         ) {
-            byte[] buffer = new byte[1024];
-            int bytesRead;
+            while (true) {
+                List<String> command = readCommand(input);
 
-            while ((bytesRead = input.read(buffer)) != -1) {
-                output.write("+PONG\r\n".getBytes(StandardCharsets.UTF_8));
+                if (command == null) {
+                    break;
+                }
+
+                String firstCommand = command.getFirst();
+
+                switch (firstCommand) {
+                    case PING:
+                        output.write(("+PONG" + CRLF).getBytes());
+                        break;
+                    case ECHO:
+                        String response = command.get(1);
+                        output.write(encodeBulkString(response));
+                }
                 output.flush();
             }
-
         } catch (IOException e) {
             System.out.println(
                     "Client disconnected: " + e.getMessage()

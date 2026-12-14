@@ -6,11 +6,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import static util.Constants.Null.NULL_ARRAY;
 import static util.Constants.Resp.*;
 
 public class RespParser {
 
-    public String readLine(InputStream input) throws IOException {
+    public static String readLine(InputStream input) throws IOException {
         StringBuilder result = new StringBuilder();
         int value;
         int nextValue;
@@ -31,7 +32,7 @@ public class RespParser {
         throw new IOException("Unexpected EOF");
     }
 
-    public String readBulkString(InputStream input) throws IOException {
+    public static String readBulkString(InputStream input) throws IOException {
         int prefix = input.read();
         if (prefix != BULK_STRING_IDENTIFIER) {
             throw new IOException("Expected bulk string prefix '$'");
@@ -56,8 +57,13 @@ public class RespParser {
         return new String(data, StandardCharsets.UTF_8);
     }
 
-    public List<String> readArray(InputStream input) throws IOException {
+    public static List<String> readArray(InputStream input) throws IOException {
         int prefix = input.read();
+
+        if (prefix == EOF) {
+            return null;
+        }
+
         if (prefix != ARRAY_IDENTIFIER) {
             throw new IOException("Expected array prefix '*'");
         }
@@ -65,10 +71,18 @@ public class RespParser {
         String lengthString = readLine(input);
         int length = Integer.parseInt(lengthString);
 
+        if (length == NULL_ARRAY) {
+            throw new IOException("Null array is not accepted");
+        }
+
         List<String> result = new ArrayList<>();
         for (int i=0; i < length; i++) {
             result.add(readBulkString(input));
         }
         return result;
+    }
+
+    public static List<String> readCommand(InputStream input) throws IOException {
+         return readArray(input);
     }
 }
