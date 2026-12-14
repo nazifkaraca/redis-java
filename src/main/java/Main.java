@@ -1,3 +1,5 @@
+import model.ValueWithExpiry;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -16,6 +18,8 @@ import static util.Constants.Null.NULL_BULK_STRING;
 import static util.Constants.Resp.CRLF;
 
 public class Main {
+    static ConcurrentHashMap<String, ValueWithExpiry> store = new ConcurrentHashMap<>();
+
     public static void main(String[] args) {
         int port = 6379;
 
@@ -40,7 +44,6 @@ public class Main {
                 InputStream input = socket.getInputStream();
                 OutputStream output = socket.getOutputStream()
         ) {
-            ConcurrentHashMap<String, String> store = new ConcurrentHashMap<>();
 
             while (true) {
                 List<String> command = readCommand(input);
@@ -60,16 +63,32 @@ public class Main {
                         output.write(encodeBulkString(response));
                         break;
                     case SET:
-                        store.put(command.get(1), command.get(2));
+                        String key = command.get(1);
+                        String value = command.get(2);
+                        Long expiryTime = null;
+
+                        if (command.size() > 4) {
+                            String option = command.get(3).toUpperCase();
+                            long duration = Long.parseLong(command.get(4));
+
+                            if (PRECISION_EXPIRATION.equals(option)) {
+                                expiryTime = System.currentTimeMillis() + duration;
+                            } else if (EXPIRATION.equals(option)) {
+                                expiryTime = System.currentTimeMillis() + (duration * 1000);
+                            }
+                        }
+
+                        store.put(key, new ValueWithExpiry(value, expiryTime));
                         output.write(("+OK" + CRLF).getBytes());
                         break;
                     case GET:
-                        String getVal = store.get(command.get(1));
-                        if (!Objects.isNull(getVal)) {
-                            output.write(encodeBulkString(getVal));
+                        ValueWithExpiry entry = store.get(command.get(1));
+
+                        if (entry == null || entry.isExpired()) {
+                            output.write(NULL_BULK_STRING.getBytes());
                             break;
                         }
-                        output.write(NULL_BULK_STRING.getBytes());
+                        output.write(encodeBulkString(entry.getValue()));
                         break;
                 }
                 output.flush();
