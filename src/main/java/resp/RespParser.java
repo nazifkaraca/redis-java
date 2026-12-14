@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import static util.Constants.Null.NULL_ARRAY;
 import static util.Constants.Resp.*;
 
 public class RespParser {

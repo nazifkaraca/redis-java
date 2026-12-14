@@ -1,6 +1,3 @@
-import resp.RespParser;
-import util.Constants;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -12,7 +9,8 @@ import java.util.concurrent.Executors;
 
 import static resp.RespEncoder.encodeBulkString;
 import static resp.RespParser.readCommand;
-import static util.Constants.Commands.ECHO;
+import static util.Constants.Commands.*;
+import static util.Constants.Resp.CRLF;
 
 public class Main {
     public static void main(String[] args) {
@@ -24,7 +22,6 @@ public class Main {
 
             while (true) {
                 Socket client = serverSocket.accept();
-                System.out.printf("Server is up and listening on port: %d%n", port);
                 executorService.submit(() -> handleClient(client));
             }
 
@@ -46,11 +43,17 @@ public class Main {
                     break;
                 }
 
-                if (ECHO.equals(command.getFirst())) {
-                    String response = command.get(1);
-                    output.write(encodeBulkString(response));
-                    output.flush();
+                String firstCommand = command.getFirst();
+
+                switch (firstCommand) {
+                    case PING:
+                        output.write(("+PONG" + CRLF).getBytes());
+                        break;
+                    case ECHO:
+                        String response = command.get(1);
+                        output.write(encodeBulkString(response));
                 }
+                output.flush();
             }
         } catch (IOException e) {
             System.out.println(
