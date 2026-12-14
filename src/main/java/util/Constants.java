@@ -13,5 +13,7 @@ public class Constants {
 
     public static class Commands {
         public static final String ECHO = "ECHO";
+        public static final String PING = "PING";
+        public static final String PONG = "PONG";
     }
 }
